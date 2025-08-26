@@ -1,0 +1,58 @@
+1))Question: Find all employees who work in departments with more than 10 employees, and order them by salary in descending order.
+
+SELECT e.EmployeeID, e.FirstName, e.LastName, d.DepartmentName, s.Salary
+FROM Employees e
+JOIN Departments d ON e.DepartmentID = d.DepartmentID
+JOIN Salaries s ON e.EmployeeID = s.EmployeeID
+WHERE s.ToDate IS NULL
+AND e.DepartmentID IN (
+    SELECT DepartmentID
+    FROM Employees
+    GROUP BY DepartmentID
+    HAVING COUNT(EmployeeID) > 10
+)
+ORDER BY s.Salary DESC;
+
+2))Question: Find the top 3 projects with the highest total worked hours.
+
+SELECT p.ProjectName, SUM(ep.HoursWorked) AS TotalHours
+FROM Projects p
+JOIN EmployeeProjects ep ON p.ProjectID = ep.ProjectID
+GROUP BY p.ProjectName
+ORDER BY TotalHours DESC
+FETCH FIRST 3 ROWS ONLY;
+3))Question: Find employees who never participated in any project.
+ 
+ SELECT e.EmployeeID, e.FirstName, e.LastName
+FROM Employees e
+LEFT JOIN EmployeeProjects ep ON e.EmployeeID = ep.EmployeeID
+WHERE ep.ProjectID IS NULL;
+
+4))WITH DepartmentAvg AS (
+    SELECT e.DepartmentID, AVG(s.Salary) AS DeptAvgSalary
+    FROM Employees e
+    JOIN Salaries s ON e.EmployeeID = s.EmployeeID
+    WHERE s.ToDate IS NULL
+    GROUP BY e.DepartmentID
+),
+CompanyAvg AS (
+    SELECT AVG(Salary) AS CompanyAvgSalary
+    FROM Salaries
+    WHERE ToDate IS NULL
+)
+SELECT d.DepartmentName, da.DeptAvgSalary
+FROM DepartmentAvg da
+JOIN Departments d ON da.DepartmentID = d.DepartmentID
+CROSS JOIN CompanyAvg ca
+WHERE da.DeptAvgSalary > ca.CompanyAvgSalary;
+
+5))Question: Find employees who are working on more than 2 active projects (projects whose end date has not passed yet).
+
+SELECT e.EmployeeID, e.FirstName, e.LastName, COUNT(DISTINCT ep.ProjectID) AS ProjectCount
+FROM Employees e
+JOIN EmployeeProjects ep ON e.EmployeeID = ep.EmployeeID
+JOIN Projects p ON ep.ProjectID = p.ProjectID
+WHERE p.EndDate >= SYSDATE
+GROUP BY e.EmployeeID, e.FirstName, e.LastName
+HAVING COUNT(DISTINCT ep.ProjectID) > 2;
+
